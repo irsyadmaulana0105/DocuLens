@@ -72,7 +72,7 @@ CREATE TABLE extractions (
 CREATE TABLE extraction_fields (
   id             UUID PRIMARY KEY,
   extraction_id  UUID REFERENCES extractions(id) ON DELETE CASCADE,
-  field_name     TEXT NOT NULL,             -- vendor, invoice_date, total, ...
+  field_name     TEXT NOT NULL,             -- vendor_name, document_date, total, ...
   value_raw      TEXT,                      -- hasil model
   value_final    TEXT,                      -- setelah review manusia
   confidence     REAL,

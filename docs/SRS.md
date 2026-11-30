@@ -18,7 +18,7 @@ DocuLens memproses dokumen bisnis (fase MVP: **receipt dan invoice**) menjadi da
 | Istilah | Arti |
 |---|---|
 | OCR | Optical Character Recognition: gambar → teks + posisi |
-| Field | Satu atribut hasil ekstraksi (mis. `total`, `invoice_date`) |
+| Field | Satu atribut hasil ekstraksi (mis. `total`, `document_date`) |
 | Confidence | Skor 0–1 keyakinan sistem atas sebuah field |
 | HITL | Human-in-the-loop: manusia memverifikasi hasil yang ragu |
 | RAG | Retrieval-Augmented Generation: jawaban LLM berdasar dokumen yang diambil |
@@ -174,7 +174,7 @@ Kontrak detail akan di-generate otomatis oleh FastAPI (`/docs`) dan menjadi sumb
 
 MVP dianggap selesai bila:
 1. Receipt dari dataset uji dapat di-upload dan diproses sampai status akhir tanpa intervensi developer.
-2. Field `vendor`, `date`, `total` diekstrak dengan F1 yang tercatat (tanpa target angka tetap; yang wajib adalah angka itu **diukur dan dilaporkan**).
+2. Field `vendor_name`, `document_date`, `total` diekstrak dengan F1 yang tercatat (tanpa target angka tetap; yang wajib adalah angka itu **diukur dan dilaporkan**).
 3. Reviewer dapat memperbaiki field dan perubahan muncul di audit log.
 4. Pertanyaan pada golden set RAG dijawab dengan sitasi; pertanyaan tanpa bukti ditolak.
 5. `docker compose up` menjalankan seluruh sistem dari repo bersih mengikuti README.

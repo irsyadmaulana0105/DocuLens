@@ -3,13 +3,13 @@
 Setiap milestone = satu branch + satu PR/merge ke `main`. Tidak lanjut ke milestone berikut sebelum **Definition of Done** terpenuhi.
 
 ## M0 — Fondasi (±3 hari)
-- [ ] Repo, struktur folder, `.gitignore`, `.env.example`
+- [x] Repo, struktur folder, `.gitignore`, `.env.example`
 - [ ] SRS, arsitektur, schema ekstraksi ditinjau ulang
 - [ ] Setup lint/format, pre-commit, CI dasar (opsional)
 - **DoD:** repo bersih, dokumen disetujui, `CLAUDE.md` terisi
 
 ## M1 — Baseline Pipeline tanpa UI (minggu 1–2)
-- [ ] Loader SROIE dan konversi ke format internal
+- [x] Loader SROIE dan konversi ke format internal
 - [ ] Modul OCR (PaddleOCR) dengan interface yang dapat diganti
 - [ ] Extractor LLM → JSON tervalidasi Pydantic
 - [ ] Validator + confidence awal
