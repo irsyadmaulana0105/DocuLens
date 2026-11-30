@@ -44,6 +44,7 @@ def test_summarize() -> None:
     assert m["n"] == 2
     assert m["cer_ci"] == pytest.approx(1 / 11)  # 1 edit over 6 + 5 chars
     assert m["cer_cs"] == pytest.approx(6 / 11)  # 5 case edits + 1 substitution
+    assert m["cer_ci_order_free"] == pytest.approx(1 / 11)
     assert m["wer_ci"] == pytest.approx(1 / 3)
     assert (m["latency_p50_s"], m["latency_p95_s"]) == (1.0, 3.0)
 
@@ -54,6 +55,7 @@ def test_per_doc_rows() -> None:
         "key": "b",
         "engine": "e",
         "cer_ci": 0.2,
+        "cer_ci_order_free": 0.2,
         "cer_cs": 0.2,
         "wer_ci": 1.0,
         "latency_s": 3.0,
@@ -72,5 +74,5 @@ def test_render_report_contains_table_row() -> None:
         "engines": {"e": {**summarize(records()), "init_s": 2.5, "retries": 1, "failures": 0}},
     }
     report = render_report(run)
-    assert "| `e` | 2 | 0.091 | 0.545 | 0.333 | 1.00 | 3.00 | 2.5 | 1 | 0 |" in report
+    assert "| `e` | 2 | 0.091 | 0.091 | 0.333 | 1.00 | 3.00 | 2.5 | 1 | 0 |" in report
     assert "abc123" in report

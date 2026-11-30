@@ -1,8 +1,9 @@
 """Experiment E1 (Tesseract vs PaddleOCR): data loading, scoring and report rendering.
 
 The runner lives in `eval/run_e1_ocr.py`; this module keeps the testable logic.
-Primary metric is case-insensitive corpus CER (SROIE ground truth is mostly upper case);
-case-sensitive CER and WER are reported alongside it.
+Primary metric is case-insensitive corpus CER (SROIE ground truth is all upper case).
+Reported alongside: order-free CER (words sorted, isolates reading-order effects) and WER.
+Case-sensitive CER is kept in the run JSON only; it is not meaningful for SROIE.
 """
 
 from __future__ import annotations
@@ -62,6 +63,7 @@ def summarize(records: list[OcrRecord]) -> dict[str, float | int]:
     return {
         "n": len(records),
         "cer_ci": corpus_cer(pairs, ignore_case=True),
+        "cer_ci_order_free": corpus_cer(pairs, ignore_case=True, order_free=True),
         "cer_cs": corpus_cer(pairs),
         "wer_ci": corpus_wer(pairs, ignore_case=True),
         "latency_p50_s": percentile(latencies, 50),
@@ -75,6 +77,9 @@ def per_doc_rows(records: list[OcrRecord]) -> list[dict[str, str | float]]:
             "key": r.key,
             "engine": r.engine,
             "cer_ci": round(cer(r.reference, r.hypothesis, ignore_case=True), 4),
+            "cer_ci_order_free": round(
+                cer(r.reference, r.hypothesis, ignore_case=True, order_free=True), 4
+            ),
             "cer_cs": round(cer(r.reference, r.hypothesis), 4),
             "wer_ci": round(wer(r.reference, r.hypothesis, ignore_case=True), 4),
             "latency_s": round(r.latency_s, 3),
@@ -95,20 +100,25 @@ def render_report(run: dict) -> str:
         f"- Git commit: `{run['git_commit']}`",
         f"- Waktu run: {run['created_at']}",
         f"- Perangkat: {run['hardware']}",
-        "- Metrik utama: CER corpus-level, case-insensitive; whitespace dinormalisasi.",
+        "- Ground truth: teks baris dari anotasi box asli SROIE (ADR-010).",
+        "- Metrik utama: CER corpus-level, case-insensitive; Unicode NFKC + whitespace "
+        "dinormalisasi.",
+        "- CER (urut): kata di kedua sisi diurutkan dulu, untuk memisahkan efek urutan baca "
+        "dari salah baca.",
+        "- CER case-sensitive hanya disimpan di run JSON (GT SROIE seluruhnya huruf kapital).",
         "- Latensi per gambar diukur setelah warm-up (inisialisasi engine dicatat terpisah).",
         "- OCR yang gagal di-retry sekali; dokumen yang tetap gagal tidak ikut CER "
         "(kolom `gagal`).",
         "",
         "## Hasil",
         "",
-        "| Engine | n | CER (ci) | CER (cs) | WER (ci) | p50 (s) | p95 (s) | init (s) "
+        "| Engine | n | CER (ci) | CER (ci, urut) | WER (ci) | p50 (s) | p95 (s) | init (s) "
         "| retry | gagal |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for engine, m in run["engines"].items():
         lines.append(
-            f"| `{engine}` | {m['n']} | {m['cer_ci']:.3f} | {m['cer_cs']:.3f} "
+            f"| `{engine}` | {m['n']} | {m['cer_ci']:.3f} | {m['cer_ci_order_free']:.3f} "
             f"| {m['wer_ci']:.3f} | {m['latency_p50_s']:.2f} | {m['latency_p95_s']:.2f} "
             f"| {m['init_s']:.1f} | {m['retries']} | {m['failures']} |"
         )
