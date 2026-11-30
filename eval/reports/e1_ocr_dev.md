@@ -4,19 +4,22 @@
 
 ## Setup
 - Data: `data/processed/sroie_dev` (n=50, split train, seed 42)
-- Git commit: `8bcc646`
-- Waktu run: 2026-11-30T13:02:50
+- Git commit: `56b4bd5`
+- Waktu run: 2026-11-30T22:09:47
 - Perangkat: Intel64 Family 6 Model 154 Stepping 3, GenuineIntel, Windows 10, Python 3.11.9
-- Metrik utama: CER corpus-level, case-insensitive; whitespace dinormalisasi.
+- Ground truth: teks baris dari anotasi box asli SROIE (ADR-010).
+- Metrik utama: CER corpus-level, case-insensitive; Unicode NFKC + whitespace dinormalisasi.
+- BoW P/R/F1: kata dibandingkan sebagai multiset (tanpa urutan) untuk memisahkan efek urutan baca dari salah baca; kata tergabung tetap dihitung salah.
+- CER case-sensitive hanya disimpan di run JSON (GT SROIE seluruhnya huruf kapital).
 - Latensi per gambar diukur setelah warm-up (inisialisasi engine dicatat terpisah).
 - OCR yang gagal di-retry sekali; dokumen yang tetap gagal tidak ikut CER (kolom `gagal`).
 
 ## Hasil
 
-| Engine | n | CER (ci) | CER (cs) | WER (ci) | p50 (s) | p95 (s) | init (s) | retry | gagal |
-|---|---|---|---|---|---|---|---|---|---|
-| `paddleocr-3.7.0-PP-OCRv5_mobile_det-PP-OCRv5_mobile_rec-max1280` | 50 | 0.204 | 0.405 | 0.488 | 2.54 | 6.14 | 4.0 | 0 | 0 |
-| `tesseract-5.4.0.20240606` | 50 | 0.272 | 0.463 | 0.492 | 0.61 | 2.05 | 0.0 | 0 | 0 |
+| Engine | n | CER (ci) | WER (ci) | BoW P | BoW R | BoW F1 | p50 (s) | p95 (s) | init (s) | retry | gagal |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `paddleocr-3.7.0-PP-OCRv5_mobile_det-PP-OCRv5_mobile_rec-max1280` | 50 | 0.130 | 0.438 | 0.771 | 0.618 | 0.686 | 2.54 | 6.14 | 28.1 | 0 | 0 |
+| `tesseract-5.4.0.20240606` | 50 | 0.195 | 0.408 | 0.720 | 0.715 | 0.718 | 0.61 | 2.05 | 1.7 | 0 | 0 |
 
 ## Analisis error
 
