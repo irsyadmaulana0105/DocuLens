@@ -52,6 +52,12 @@ Catat setiap keputusan teknis penting di sini. Format: **Konteks → Keputusan �
 - **Keputusan:** `currency` tetap diekstrak sesuai schema (schema tidak berubah), tetapi dikecualikan dari field F1 dan exact match untuk SROIE. Field yang dinilai di SROIE: `vendor_name`, `document_date`, `total`.
 - **Konsekuensi:** Angka F1 SROIE tidak mencerminkan akurasi currency; hal ini dicatat di bagian Keterbatasan. Akurasi currency diuji pada data sintetis Indonesia (E6) yang memiliki ground truth currency.
 
+## ADR-009 — PaddleOCR di CPU dengan versi dipin
+- **Status:** Accepted
+- **Konteks:** VRAM laptop (RTX 3050 Ti, 4 GB) dipakai Ollama. `paddlepaddle` 3.3.0/3.3.1 punya bug oneDNN di CPU (`ConvertPirAttribute2RuntimeAttribute not support`, termasuk Windows 11) yang belum diperbaiki di rilis mana pun (Paddle issue #77340). Default model `paddleocr` 3.7 berganti ke PP-OCRv6.
+- **Keputusan:** PaddleOCR berjalan di `device="cpu"` dengan `paddlepaddle==3.2.2` + `paddleocr>=3.7,<3.8` (teruji: 3.2.2 + 3.7.0 jalan di Windows 11, Python 3.11). Model eksplisit `PP-OCRv5_mobile_det` / `PP-OCRv5_mobile_rec`; modul orientasi dokumen, unwarping, dan orientasi baris dimatikan. Nama engine + model dicatat di `OcrResult.engine`.
+- **Konsekuensi:** Instalasi dapat direproduksi dan aman dari bug oneDNN, tetapi tertinggal dari rilis terbaru; tinjau ulang setelah patch Paddle rilis. Uji awal: ±4–6 detik per receipt di CPU (Tesseract ±0,85 detik). PP-OCRv6 dapat dicoba sebagai varian di E1 bila waktu cukup.
+
 ## Template
 
 ```
