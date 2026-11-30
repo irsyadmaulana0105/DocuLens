@@ -20,6 +20,10 @@ dev = [
 data = [
     "huggingface_hub>=0.24",
 ]
+ocr = [
+    "pillow>=10",
+    "pytesseract>=0.3.10",
+]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
