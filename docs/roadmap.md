@@ -52,3 +52,4 @@ Setiap milestone = satu branch + satu PR/merge ke `main`. Tidak lanjut ke milest
 - PO dan tipe dokumen lain · LayoutLMv3/Donut · reranker · Redis queue · RBAC lanjutan · deploy cloud
 - **Nota tulisan tangan** (kebutuhan nyata lapangan; kandidat: VLM lokal seperti `qwen2.5vl`, butuh data berlabel yang dianonimkan) — lihat [problem-and-positioning](problem-and-positioning.md)
 - **Kesepakatan dari chat ↔ nota**: ekstrak harga/jumlah yang disepakati di chat dan cocokkan dengan nota/tagihan (aturan validasi lintas dokumen)
+- **Routing hybrid berbasis confidence** (versi langganan): model lokal untuk semua dokumen, hanya dokumen confidence rendah dikirim ke model API yang lebih kuat lewat `LLMClient`; perlu persetujuan klien soal pemrosesan data di luar server (UU PDP)
