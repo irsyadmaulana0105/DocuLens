@@ -13,6 +13,9 @@ from app.schemas.ocr import OcrPage, OcrResult, OcrToken
 
 DEFAULT_DET_MODEL = "PP-OCRv5_mobile_det"
 DEFAULT_REC_MODEL = "PP-OCRv5_mobile_rec"
+# Longest side fed to text detection. Large SROIE scans (~2500x3500) otherwise go in at full
+# size, and we saw sporadic "Unknown exception" failures there; 1280 kept CER unchanged (ADR-009).
+DEFAULT_DET_MAX_SIDE = 1280
 
 
 def parse_prediction(
@@ -52,6 +55,7 @@ class PaddleOcrEngine:
         det_model: str = DEFAULT_DET_MODEL,
         rec_model: str = DEFAULT_REC_MODEL,
         device: str = "cpu",
+        det_max_side: int = DEFAULT_DET_MAX_SIDE,
     ) -> None:
         import paddleocr  # heavy import; only when the engine is actually used
 
@@ -62,8 +66,10 @@ class PaddleOcrEngine:
             text_detection_model_name=det_model,
             text_recognition_model_name=rec_model,
             device=device,
+            text_det_limit_type="max",
+            text_det_limit_side_len=det_max_side,
         )
-        self._name = f"paddleocr-{paddleocr.__version__}-{det_model}-{rec_model}"
+        self._name = f"paddleocr-{paddleocr.__version__}-{det_model}-{rec_model}-max{det_max_side}"
 
     @property
     def name(self) -> str:
