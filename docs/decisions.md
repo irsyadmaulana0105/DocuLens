@@ -46,6 +46,12 @@ Catat setiap keputusan teknis penting di sini. Format: **Konteks → Keputusan �
 - **Keputusan:** Pipeline utama tetap OCR + LLM. `qwen2.5vl:7b` (gambar → JSON langsung) dipakai sebagai pembanding di E2. LayoutLMv3/Donut pindah ke backlog.
 - **Konsekuensi:** Perbandingan metode tetap ada tanpa mengorbankan fitur review dan confidence.
 
+## ADR-008 — `currency` tidak dihitung di field F1 untuk SROIE
+- **Status:** Accepted
+- **Konteks:** SROIE berisi receipt Malaysia (MYR) dan hanya memberi label `company`, `date`, `address`, `total`; tidak ada label currency. Schema ekstraksi memakai default `IDR` bila tidak ada petunjuk, sehingga membandingkannya dengan SROIE akan menghasilkan error palsu.
+- **Keputusan:** `currency` tetap diekstrak sesuai schema (schema tidak berubah), tetapi dikecualikan dari field F1 dan exact match untuk SROIE. Field yang dinilai di SROIE: `vendor_name`, `document_date`, `total`.
+- **Konsekuensi:** Angka F1 SROIE tidak mencerminkan akurasi currency; hal ini dicatat di bagian Keterbatasan. Akurasi currency diuji pada data sintetis Indonesia (E6) yang memiliki ground truth currency.
+
 ## Template
 
 ```
