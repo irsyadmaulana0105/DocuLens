@@ -23,6 +23,9 @@ data = [
 ocr = [
     "pillow>=10",
     "pytesseract>=0.3.10",
+    # pinned: paddlepaddle 3.3.x has a oneDNN CPU bug (ADR-009)
+    "paddlepaddle==3.2.2",
+    "paddleocr>=3.7,<3.8",  # brings numpy + opencv-contrib-python (used by the adapter)
 ]
 
 [tool.setuptools.packages.find]
