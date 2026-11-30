@@ -1,12 +1,14 @@
 """Tesseract engine via pytesseract (baseline for experiment E1).
 
-Requires the Tesseract binary on PATH (or `tesseract_cmd`). Tokens are words, in Tesseract's
-reading order; `score` is Tesseract's word confidence scaled from 0-100 to 0-1.
+Requires the Tesseract binary on PATH, or its path in `tesseract_cmd` / env `TESSERACT_CMD`.
+Tokens are words, in Tesseract's reading order; `score` is Tesseract's word confidence
+scaled from 0-100 to 0-1.
 """
 
 from __future__ import annotations
 
 import io
+import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -45,6 +47,7 @@ class TesseractEngine:
     ) -> None:
         import pytesseract  # imported lazily so the module loads without the OCR extra
 
+        tesseract_cmd = tesseract_cmd or os.environ.get("TESSERACT_CMD")
         if tesseract_cmd:
             pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
         self._pytesseract = pytesseract
