@@ -58,6 +58,12 @@ Catat setiap keputusan teknis penting di sini. Format: **Konteks → Keputusan �
 - **Keputusan:** PaddleOCR berjalan di `device="cpu"` dengan `paddlepaddle==3.2.2` + `paddleocr>=3.7,<3.8` (teruji: 3.2.2 + 3.7.0 jalan di Windows 11, Python 3.11). Model eksplisit `PP-OCRv5_mobile_det` / `PP-OCRv5_mobile_rec`; modul orientasi dokumen, unwarping, dan orientasi baris dimatikan. Sisi terpanjang input deteksi dibatasi 1280 px (`text_det_limit_type="max"`): pada scan besar (±2500×3500) terjadi kegagalan sporadis `RuntimeError: Unknown exception` di tahap deteksi (1 dari 50 dokumen dev); uji 12 dokumen menunjukkan CER tidak berubah (0,201 → 0,200). Runner E1 me-retry OCR sekali dan mencatat jumlah retry serta dokumen yang tetap gagal. Nama engine + model + batas dicatat di `OcrResult.engine`.
 - **Konsekuensi:** Instalasi dapat direproduksi dan aman dari bug oneDNN, tetapi tertinggal dari rilis terbaru; tinjau ulang setelah patch Paddle rilis. Uji awal: ±4–6 detik per receipt di CPU (Tesseract ±0,85 detik). PP-OCRv6 dapat dicoba sebagai varian di E1 bila waktu cukup.
 
+## ADR-010 — Teks baris SROIE diambil dari anotasi box asli (zip docTR)
+- **Status:** Accepted
+- **Konteks:** Kolom `words` di mirror HF `jsdnrs/ICDAR2019-SROIE` terpotong di koma pertama: 0 dari 52.912 baris mengandung koma, padahal 938/987 alamat di `entities` mengandung koma (contoh `X51006913024`: "12, JALAN TAMPOI 7/4,KAWASAN PERINDUSTRIAN" tersisa "12"). Format box asli SROIE adalah `x1,y1,…,x4,y4,teks` dengan teks yang boleh berisi koma; dugaan kuat mirror memakai parser naif. Ground truth OCR untuk E1 jadi tidak valid (CER terlalu tinggi). Sumber resmi ICDAR RRC mewajibkan registrasi; zip SROIE dari docTR (Mindee) tersedia publik dengan sha256 di kode sumber docTR.
+- **Keputusan:** Teks baris dan bbox diambil dari zip docTR (`annotations/<key>.txt`), di-parse dengan `split(",", 8)`; sha256 diverifikasi saat unduh. Gambar dan `entities` tetap dari mirror. Dokumen tanpa anotasi box dikecualikan dan dicatat di manifest.
+- **Konsekuensi:** Verifikasi silang: bbox identik untuk 986 dokumen; teks mirror = bagian teks docTR sebelum koma pertama (kecuali spasi akhir di 3 dokumen test), jadi anotasinya sama, hanya tidak terpotong. Split test efektif 360 (`X51006619570` tidak ada di zip docTR). Satu file test (`X51006619503`) bukan UTF-8 dan dibaca sebagai latin-1 (ada 2 byte rusak di satu baris). Hasil E1 sebelum perubahan ini tidak dipakai. Lisensi kedua sumber tidak otoritatif; ketentuan ICDAR RRC tetap harus dicek sebelum publikasi.
+
 ## Template
 
 ```
