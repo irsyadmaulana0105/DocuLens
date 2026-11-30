@@ -1,9 +1,11 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
-from app.datasets.sroie import iter_samples, list_keys, pick_dev_keys
+from app.datasets.sroie import iter_samples, list_keys, pick_dev_keys, to_ocr_result
 
 SCHEMA = pa.schema(
     [
@@ -76,3 +78,23 @@ def test_pick_dev_keys_is_deterministic(tmp_path: Path) -> None:
     assert a == b
     assert len(a) == 5
     assert set(a) <= set(list_keys("train", root))
+
+
+def test_to_ocr_result_maps_lines_to_tokens(tmp_path: Path) -> None:
+    sample = next(iter_samples("train", root=make_root(tmp_path, n=1)))
+    result = to_ocr_result(sample)
+    assert result.engine == "sroie-gt"
+    page = result.pages[0]
+    assert (page.page_number, page.width, page.height) == (1, 100, 200)
+    assert [(t.id, t.text, t.bbox, t.score) for t in page.tokens] == [
+        (0, "SHOP", (1, 2, 3, 4), None),
+        (1, "0", (5, 6, 7, 8), None),
+    ]
+    assert result.full_text() == "SHOP\n0"
+
+
+def test_to_ocr_result_rejects_mismatched_bboxes(tmp_path: Path) -> None:
+    sample = next(iter_samples("train", root=make_root(tmp_path, n=1)))
+    broken = replace(sample, bboxes=sample.bboxes[:1])
+    with pytest.raises(ValueError, match="X0000"):
+        to_ocr_result(broken)

@@ -16,6 +16,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from app.schemas.ocr import OcrPage, OcrResult, OcrToken
+
 DEFAULT_ROOT = Path(__file__).resolve().parents[3] / "data" / "raw" / "sroie"
 ENTITY_FIELDS = ("company", "date", "address", "total")
 
@@ -83,3 +85,25 @@ def iter_samples(
                 continue
         for row in batch.to_pylist():
             yield _row_to_sample(row, split)
+
+
+GT_ENGINE = "sroie-gt"
+
+
+def to_ocr_result(sample: SroieSample) -> OcrResult:
+    """Ground-truth text lines of a receipt as an `OcrResult` (reference side of E1).
+
+    SROIE annotates one token per text line with an (x1, y1, x2, y2) box and no score.
+    """
+    if len(sample.words) != len(sample.bboxes):
+        raise ValueError(
+            f"SROIE sample {sample.key}: {len(sample.words)} words but {len(sample.bboxes)} bboxes"
+        )
+    tokens = [
+        OcrToken(id=i, text=text, bbox=tuple(bbox), score=None)
+        for i, (text, bbox) in enumerate(zip(sample.words, sample.bboxes, strict=True))
+    ]
+    page = OcrPage(
+        page_number=1, width=sample.image_width, height=sample.image_height, tokens=tokens
+    )
+    return OcrResult(engine=GT_ENGINE, pages=[page])
