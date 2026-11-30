@@ -86,19 +86,3 @@ def test_char_errors_exposes_counts() -> None:
 def test_nfkc_normalizes_full_width_characters() -> None:
     assert normalize("（867388-U）") == "(867388-U)"
     assert cer("(JM0352019-K)", "（JM0352019-K）") == 0.0
-
-
-def test_order_free_ignores_reading_order() -> None:
-    ref = "QTY TOTAL\nNASI 7.10"
-    hyp = "NASI 7.10\nQTY TOTAL"
-    assert cer(ref, hyp) > 0.5
-    assert cer(ref, hyp, order_free=True) == 0.0
-
-
-def test_order_free_still_counts_recognition_errors() -> None:
-    assert cer("B A", "A C", order_free=True) == pytest.approx(1 / 3)  # "A B" vs "A C"
-
-
-def test_order_free_corpus_and_case() -> None:
-    pairs = [("Total 9.00\nShop", "SHOP TOTAL 9.00")]
-    assert corpus_cer(pairs, ignore_case=True, order_free=True) == 0.0

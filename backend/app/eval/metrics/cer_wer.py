@@ -6,11 +6,10 @@ WER = the same on whitespace-separated words.
 Both texts are normalized first: Unicode NFKC (e.g. full-width "（" -> "("), all whitespace
 (including newlines) collapsed to one space and stripped; optionally case-folded.
 
-Reading order is not normalized by default, so an engine that reads columns in a different
-order than the reference is penalized. With `order_free=True` the words of both texts are
-sorted before comparing; this companion metric separates recognition errors from reading-
-order differences. Words (not lines) are sorted because engines tokenize differently
-(Tesseract: words, PaddleOCR and SROIE: lines).
+Reading order is not normalized, so an engine that reads columns in a different order than
+the reference is penalized. For an order-independent view use `bag_of_words.py`.
+(Sorting words before CER was tried and rejected: one misread or merged word moves to a
+different sorted position and its cost is counted twice.)
 
 For reporting, prefer the corpus-level variants (total edits / total reference length),
 which weight long receipts more than averaging per-document rates does.
@@ -26,13 +25,9 @@ from dataclasses import dataclass
 _WHITESPACE = re.compile(r"\s+")
 
 
-def normalize(text: str, ignore_case: bool = False, order_free: bool = False) -> str:
+def normalize(text: str, ignore_case: bool = False) -> str:
     text = _WHITESPACE.sub(" ", unicodedata.normalize("NFKC", text)).strip()
-    if ignore_case:
-        text = text.casefold()
-    if order_free:
-        text = " ".join(sorted(text.split()))
-    return text
+    return text.casefold() if ignore_case else text
 
 
 def edit_distance(ref: Sequence[object], hyp: Sequence[object]) -> int:
@@ -67,10 +62,8 @@ class ErrorCount:
         return self.edits / self.ref_len
 
 
-def char_errors(
-    ref: str, hyp: str, ignore_case: bool = False, order_free: bool = False
-) -> ErrorCount:
-    r, h = normalize(ref, ignore_case, order_free), normalize(hyp, ignore_case, order_free)
+def char_errors(ref: str, hyp: str, ignore_case: bool = False) -> ErrorCount:
+    r, h = normalize(ref, ignore_case), normalize(hyp, ignore_case)
     return ErrorCount(edit_distance(r, h), len(r))
 
 
@@ -80,8 +73,8 @@ def word_errors(ref: str, hyp: str, ignore_case: bool = False) -> ErrorCount:
     return ErrorCount(edit_distance(r, h), len(r))
 
 
-def cer(ref: str, hyp: str, ignore_case: bool = False, order_free: bool = False) -> float:
-    return char_errors(ref, hyp, ignore_case, order_free).rate
+def cer(ref: str, hyp: str, ignore_case: bool = False) -> float:
+    return char_errors(ref, hyp, ignore_case).rate
 
 
 def wer(ref: str, hyp: str, ignore_case: bool = False) -> float:
@@ -96,10 +89,8 @@ def _corpus_rate(counts: Iterable[ErrorCount]) -> float:
     return ErrorCount(edits, ref_len).rate
 
 
-def corpus_cer(
-    pairs: Iterable[tuple[str, str]], ignore_case: bool = False, order_free: bool = False
-) -> float:
-    return _corpus_rate(char_errors(r, h, ignore_case, order_free) for r, h in pairs)
+def corpus_cer(pairs: Iterable[tuple[str, str]], ignore_case: bool = False) -> float:
+    return _corpus_rate(char_errors(r, h, ignore_case) for r, h in pairs)
 
 
 def corpus_wer(pairs: Iterable[tuple[str, str]], ignore_case: bool = False) -> float:

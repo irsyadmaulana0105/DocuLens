@@ -2,7 +2,7 @@
 
 The runner lives in `eval/run_e1_ocr.py`; this module keeps the testable logic.
 Primary metric is case-insensitive corpus CER (SROIE ground truth is all upper case).
-Reported alongside: order-free CER (words sorted, isolates reading-order effects) and WER.
+Reported alongside: WER and bag-of-words P/R/F1 (order-independent).
 Case-sensitive CER is kept in the run JSON only; it is not meaningful for SROIE.
 """
 
@@ -13,6 +13,7 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.eval.metrics.bag_of_words import bow_count, corpus_bow
 from app.eval.metrics.cer_wer import cer, corpus_cer, corpus_wer, wer
 
 
@@ -60,12 +61,15 @@ def percentile(values: list[float], q: float) -> float:
 def summarize(records: list[OcrRecord]) -> dict[str, float | int]:
     pairs = [(r.reference, r.hypothesis) for r in records]
     latencies = [r.latency_s for r in records]
+    bow = corpus_bow(pairs, ignore_case=True)
     return {
         "n": len(records),
         "cer_ci": corpus_cer(pairs, ignore_case=True),
-        "cer_ci_order_free": corpus_cer(pairs, ignore_case=True, order_free=True),
         "cer_cs": corpus_cer(pairs),
         "wer_ci": corpus_wer(pairs, ignore_case=True),
+        "bow_precision_ci": bow.precision,
+        "bow_recall_ci": bow.recall,
+        "bow_f1_ci": bow.f1,
         "latency_p50_s": percentile(latencies, 50),
         "latency_p95_s": percentile(latencies, 95),
     }
@@ -77,11 +81,9 @@ def per_doc_rows(records: list[OcrRecord]) -> list[dict[str, str | float]]:
             "key": r.key,
             "engine": r.engine,
             "cer_ci": round(cer(r.reference, r.hypothesis, ignore_case=True), 4),
-            "cer_ci_order_free": round(
-                cer(r.reference, r.hypothesis, ignore_case=True, order_free=True), 4
-            ),
             "cer_cs": round(cer(r.reference, r.hypothesis), 4),
             "wer_ci": round(wer(r.reference, r.hypothesis, ignore_case=True), 4),
+            "bow_f1_ci": round(bow_count(r.reference, r.hypothesis, ignore_case=True).f1, 4),
             "latency_s": round(r.latency_s, 3),
         }
         for r in records
@@ -103,8 +105,8 @@ def render_report(run: dict) -> str:
         "- Ground truth: teks baris dari anotasi box asli SROIE (ADR-010).",
         "- Metrik utama: CER corpus-level, case-insensitive; Unicode NFKC + whitespace "
         "dinormalisasi.",
-        "- CER (urut): kata di kedua sisi diurutkan dulu, untuk memisahkan efek urutan baca "
-        "dari salah baca.",
+        "- BoW P/R/F1: kata dibandingkan sebagai multiset (tanpa urutan) untuk memisahkan "
+        "efek urutan baca dari salah baca; kata tergabung tetap dihitung salah.",
         "- CER case-sensitive hanya disimpan di run JSON (GT SROIE seluruhnya huruf kapital).",
         "- Latensi per gambar diukur setelah warm-up (inisialisasi engine dicatat terpisah).",
         "- OCR yang gagal di-retry sekali; dokumen yang tetap gagal tidak ikut CER "
@@ -112,14 +114,16 @@ def render_report(run: dict) -> str:
         "",
         "## Hasil",
         "",
-        "| Engine | n | CER (ci) | CER (ci, urut) | WER (ci) | p50 (s) | p95 (s) | init (s) "
+        "| Engine | n | CER (ci) | WER (ci) | BoW P | BoW R | BoW F1 | p50 (s) | p95 (s) "
+        "| init (s) "
         "| retry | gagal |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for engine, m in run["engines"].items():
         lines.append(
-            f"| `{engine}` | {m['n']} | {m['cer_ci']:.3f} | {m['cer_ci_order_free']:.3f} "
-            f"| {m['wer_ci']:.3f} | {m['latency_p50_s']:.2f} | {m['latency_p95_s']:.2f} "
+            f"| `{engine}` | {m['n']} | {m['cer_ci']:.3f} | {m['wer_ci']:.3f} "
+            f"| {m['bow_precision_ci']:.3f} | {m['bow_recall_ci']:.3f} "
+            f"| {m['bow_f1_ci']:.3f} | {m['latency_p50_s']:.2f} | {m['latency_p95_s']:.2f} "
             f"| {m['init_s']:.1f} | {m['retries']} | {m['failures']} |"
         )
     lines += [
