@@ -39,11 +39,18 @@ Bagian ini yang membedakan proyek ini dari "demo upload PDF". Semua klaim di REA
 
 ## 5. Struktur Folder `eval/`
 
+Logika yang bisa dites (loader dataset, metrik) berada di paket backend supaya ikut diuji pytest:
+
+```
+backend/app/datasets/  # loader per dataset (sroie.py, ...)
+backend/app/eval/metrics/  # cer_wer.py, field_f1.py, calibration.py, rag.py
+```
+
+Folder `eval/` di root hanya berisi skrip runner dan hasil:
+
 ```
 eval/
   README.md            # cara menjalankan
-  datasets/            # loader per dataset
-  metrics/             # cer_wer.py, field_f1.py, calibration.py, rag.py
   run_e1_ocr.py
   run_e2_extraction.py
   run_e3_calibration.py
