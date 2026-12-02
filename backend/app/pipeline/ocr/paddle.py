@@ -1,4 +1,4 @@
-"""PaddleOCR 3.x engine on CPU (comparison engine for experiment E1, ADR-009).
+"""PaddleOCR 3.x engine on CPU (ADR-009, models chosen in ADR-011).
 
 Tokens are text lines, as returned by PaddleOCR's recognizer, in its output order.
 `score` is the recognition score; boxes are axis-aligned (x1, y1, x2, y2).
@@ -11,8 +11,12 @@ from typing import Any
 
 from app.schemas.ocr import OcrPage, OcrResult, OcrToken
 
-DEFAULT_DET_MODEL = "PP-OCRv5_mobile_det"
-DEFAULT_REC_MODEL = "PP-OCRv5_mobile_rec"
+# PP-OCRv6 medium: most accurate config in the E1 sweep (BoW F1 0.90 vs 0.69), ~9x slower (ADR-011).
+DEFAULT_DET_MODEL = "PP-OCRv6_medium_det"
+DEFAULT_REC_MODEL = "PP-OCRv6_medium_rec"
+# Fast fallback, e.g. for interactive use or low-end CPUs.
+FAST_DET_MODEL = "PP-OCRv5_mobile_det"
+FAST_REC_MODEL = "PP-OCRv5_mobile_rec"
 # Longest side fed to text detection. Large SROIE scans (~2500x3500) otherwise go in at full
 # size, and we saw sporadic "Unknown exception" failures there; 1280 kept CER unchanged (ADR-009).
 DEFAULT_DET_MAX_SIDE = 1280

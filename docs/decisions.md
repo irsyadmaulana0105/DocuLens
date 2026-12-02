@@ -56,13 +56,28 @@ Catat setiap keputusan teknis penting di sini. Format: **Konteks → Keputusan �
 - **Status:** Accepted
 - **Konteks:** VRAM laptop (RTX 3050 Ti, 4 GB) dipakai Ollama. `paddlepaddle` 3.3.0/3.3.1 punya bug oneDNN di CPU (`ConvertPirAttribute2RuntimeAttribute not support`, termasuk Windows 11) yang belum diperbaiki di rilis mana pun (Paddle issue #77340). Default model `paddleocr` 3.7 berganti ke PP-OCRv6.
 - **Keputusan:** PaddleOCR berjalan di `device="cpu"` dengan `paddlepaddle==3.2.2` + `paddleocr>=3.7,<3.8` (teruji: 3.2.2 + 3.7.0 jalan di Windows 11, Python 3.11). Model eksplisit `PP-OCRv5_mobile_det` / `PP-OCRv5_mobile_rec`; modul orientasi dokumen, unwarping, dan orientasi baris dimatikan. Sisi terpanjang input deteksi dibatasi 1280 px (`text_det_limit_type="max"`): pada scan besar (±2500×3500) terjadi kegagalan sporadis `RuntimeError: Unknown exception` di tahap deteksi (1 dari 50 dokumen dev); uji 12 dokumen menunjukkan CER tidak berubah (0,201 → 0,200). Runner E1 me-retry OCR sekali dan mencatat jumlah retry serta dokumen yang tetap gagal. Nama engine + model + batas dicatat di `OcrResult.engine`.
-- **Konsekuensi:** Instalasi dapat direproduksi dan aman dari bug oneDNN, tetapi tertinggal dari rilis terbaru; tinjau ulang setelah patch Paddle rilis. Uji awal: ±4–6 detik per receipt di CPU (Tesseract ±0,85 detik). PP-OCRv6 dapat dicoba sebagai varian di E1 bila waktu cukup.
+- **Konsekuensi:** Instalasi dapat direproduksi dan aman dari bug oneDNN, tetapi tertinggal dari rilis terbaru; tinjau ulang setelah patch Paddle rilis. Uji awal: ±4–6 detik per receipt di CPU (Tesseract ±0,85 detik). Model diganti ke PP-OCRv6 medium oleh ADR-011.
 
 ## ADR-010 — Teks baris SROIE diambil dari anotasi box asli (zip docTR)
 - **Status:** Accepted
 - **Konteks:** Kolom `words` di mirror HF `jsdnrs/ICDAR2019-SROIE` terpotong di koma pertama: 0 dari 52.912 baris mengandung koma, padahal 938/987 alamat di `entities` mengandung koma (contoh `X51006913024`: "12, JALAN TAMPOI 7/4,KAWASAN PERINDUSTRIAN" tersisa "12"). Format box asli SROIE adalah `x1,y1,…,x4,y4,teks` dengan teks yang boleh berisi koma; dugaan kuat mirror memakai parser naif. Ground truth OCR untuk E1 jadi tidak valid (CER terlalu tinggi). Sumber resmi ICDAR RRC mewajibkan registrasi; zip SROIE dari docTR (Mindee) tersedia publik dengan sha256 di kode sumber docTR.
 - **Keputusan:** Teks baris dan bbox diambil dari zip docTR (`annotations/<key>.txt`), di-parse dengan `split(",", 8)`; sha256 diverifikasi saat unduh. Gambar dan `entities` tetap dari mirror. Dokumen tanpa anotasi box dikecualikan dan dicatat di manifest.
 - **Konsekuensi:** Verifikasi silang: bbox identik untuk 986 dokumen; teks mirror = bagian teks docTR sebelum koma pertama (kecuali spasi akhir di 3 dokumen test), jadi anotasinya sama, hanya tidak terpotong. Split test efektif 360 (`X51006619570` tidak ada di zip docTR). Satu file test (`X51006619503`) bukan UTF-8 dan dibaca sebagai latin-1 (ada 2 byte rusak di satu baris). Hasil E1 sebelum perubahan ini tidak dipakai. Lisensi kedua sumber tidak otoritatif; ketentuan ICDAR RRC tetap harus dicek sebelum publikasi.
+
+## ADR-011 — Model default PaddleOCR: PP-OCRv6 medium
+- **Status:** Accepted (memperbarui pilihan model di ADR-009; versi paket dan batas 1280 tetap)
+- **Konteks:** Pada E1 awal, PP-OCRv5 mobile sering menggabungkan kata (BoW recall 0,62; nama toko utuh hanya di 26/50 dokumen). Sweep 5 konfigurasi pada 50 dokumen dev (CPU i7-12700H, `paddlepaddle==3.2.2`, `paddleocr` 3.7.0):
+
+  | Konfigurasi | CER | WER | BoW F1 | p50 (s) |
+  |---|---|---|---|---|
+  | v5 mobile, 1280 | 0,130 | 0,438 | 0,686 | 3 |
+  | v5 mobile, 2560 | 0,131 | 0,448 | 0,676 | 2 |
+  | v5 server, 1280 | 0,129 | 0,489 | 0,642 | 87 |
+  | v5 server, 2560 | 0,132 | 0,499 | 0,634 | 501 |
+  | **v6 medium, 1280** | **0,097** | **0,201** | **0,904** | 27 |
+
+- **Keputusan:** Default `PaddleOcrEngine` = `PP-OCRv6_medium_det` / `PP-OCRv6_medium_rec`, batas deteksi 1280. PP-OCRv5 mobile tetap tersedia sebagai opsi cepat (`FAST_*`, engine `paddleocr-fast` di runner E1).
+- **Konsekuensi:** Akurasi naik jelas (nama toko utuh 46/50, tanggal 49/50). Biaya: ±25 detik per struk di CPU (±9× v5 mobile), RAM puncak ±0,9 GB, model ±134 MB. OCR harus berjalan di worker background (M2), bukan dalam request. Konfigurasi dipilih dari subset dev yang sama, jadi angka akhir harus dikonfirmasi di split test. Di server produksi dengan volume besar perlu GPU atau beberapa worker.
 
 ## Template
 

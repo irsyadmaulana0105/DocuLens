@@ -48,9 +48,16 @@ def make_paddleocr() -> OcrEngine:
     return PaddleOcrEngine()
 
 
+def make_paddleocr_fast() -> OcrEngine:
+    from app.pipeline.ocr.paddle import FAST_DET_MODEL, FAST_REC_MODEL, PaddleOcrEngine
+
+    return PaddleOcrEngine(det_model=FAST_DET_MODEL, rec_model=FAST_REC_MODEL)
+
+
 ENGINES: dict[str, Callable[[], OcrEngine]] = {
     "tesseract": make_tesseract,
     "paddleocr": make_paddleocr,
+    "paddleocr-fast": make_paddleocr_fast,
 }
 
 
