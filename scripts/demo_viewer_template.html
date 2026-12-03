@@ -119,9 +119,12 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const level = c => c === null || c === undefined ? "none" : c >= T ? "ok" : c >= 0.5 ? "warn" : "bad";
 const color = l => ({ ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", none: "var(--line)" }[l]);
 
+// A currency filled by the default (none printed) is flagged but does not force review:
+// the deployment sets the expected currency (decision for the Route stage, M2).
+const isDefault = f => f.validation.some(r => r.rule === "currency_default");
 function needsReview(d) {
   if (d.error) return true;
-  return Object.values(d.fields).some(f => f.confidence !== null && f.confidence < T);
+  return Object.values(d.fields).some(f => f.confidence !== null && f.confidence < T && !isDefault(f));
 }
 function wrongCount(d) {
   return DATA.scored_fields.filter(n => d.fields[n] && d.fields[n].correct === false).length;
@@ -201,7 +204,7 @@ function renderFields() {
     const gt = f.correct === null || f.correct === undefined ? ""
       : `<div class="gt">Ground truth: <code>${esc(f.expected ?? "–")}</code> <b class="${f.correct ? "ok" : "bad"}">${f.correct ? "✓ cocok" : "✗ beda"}</b></div>`;
     return `<div class="card s-${l} ${state.field === name ? "on" : ""}" data-f="${name}">
-      <div class="row"><span class="label">${LABELS[name] || name}</span>${f.source ? `<span class="label">hal. ${f.source.page}</span>` : ""}</div>
+      <div class="row"><span class="label">${LABELS[name] || name}${isDefault(f) ? ' <span class="badge b-warn">default, tidak memaksa review</span>' : ""}</span>${f.source ? `<span class="label">hal. ${f.source.page}</span>` : ""}</div>
       <div class="value ${f.value === null ? "empty" : ""}">${f.value === null ? "kosong" : esc(f.value)}</div>
       ${conf}${chips ? `<div class="chips">${chips}</div>` : ""}${reasons}${gt}</div>`;
   }).join("");

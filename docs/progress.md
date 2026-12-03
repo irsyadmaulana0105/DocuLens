@@ -113,7 +113,19 @@ Latensi LLM p50 25,6 s / p95 30,0 s; ±921 token input, ±220 output per struk.
 - 3 regresi: nama orang di baris pertama dipilih sebagai toko, satu nama terpotong berlebihan, satu total sebelum pembulatan.
 - Usulan (perlu persetujuan karena mengubah aturan normalisasi di extraction-schema): buang pola nomor registrasi seperti `(519537-X)` di akhir nama toko secara deterministik.
 
+## 2026-12-03 — Viewer demo + perbaikan kotak sumber
+
+**Viewer demo** (prototipe tampilan review M3, hanya baca, lokal): `python scriptsuild_demo_viewer.py` → `eval/outputs/demo/index.html` (tidak di-commit karena memuat gambar dataset). Gambar struk + sorotan kotak sumber per field, confidence, hasil validasi, ground truth SROIE.
+
+**Perbaikan kotak sumber** (`score.locate_value`): LLM sering mengutip baris label (`Total Sales :`) bukan baris angka (`327.00`). Sumber kini dipindah ke baris OCR yang berisi nilai, terdekat secara vertikal dengan baris yang dikutip; confidence juga memakai skor baris itu. Sumber multi-baris turun dari 41 ke 14 dari 304 field.
+
+**Keputusan (sementara, di viewer; pindah ke tahap Route di M2):** mata uang yang diisi default tetap confidence 0,5 dan ditandai, tetapi tidak memaksa review.
+
+**Temuan penting, simulasi auto-approve** (ambang 0,85, dev set): 41 dari 50 struk lolos otomatis, tetapi **11 di antaranya masih punya field salah** (10 nama toko, terutama nomor registrasi; 1 total pembulatan). Dari 9 struk yang masuk review, 4 punya field salah. Artinya confidence saat ini belum layak untuk auto-approve; perlu (1) pembersihan nomor registrasi dan (2) kalibrasi E3 sebelum ambang dipakai.
+
 ## Cara memakai (keadaan saat ini, tanpa UI)
+
+**Lihat hasil secara visual:** `python scriptsuild_demo_viewer.py`, lalu buka `eval\outputs\demo\index.html` di browser.
 
 **Cara termudah: menu interaktif**
 
