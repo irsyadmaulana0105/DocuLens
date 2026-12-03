@@ -99,6 +99,20 @@ Latensi LLM p50 25,6 s / p95 30,0 s; ±921 token input, ±220 output per struk.
 
 **Usulan berikutnya** (perlu persetujuan): perbaiki prompt (`extract-v2`: buang nomor registrasi, bedakan total vs tunai/kembalian) dan ukur ulang di dev; lalu tutup M1 dengan PR ke `main` sebelum mulai M2.
 
+## 2026-12-03 — Prompt `extract-v2`
+
+| Field | F1 v1 | F1 v2 |
+|---|---|---|
+| vendor_name | 0,700 | 0,760 |
+| document_date | 0,990 | 0,990 |
+| total | 0,848 | 0,940 |
+| **micro** | **0,846** | **0,896** |
+
+- Semua 5 kasus "uang tunai dianggap total" hilang.
+- Nomor registrasi di nama toko baru hilang di 6 dari 13 kasus: model tidak konsisten mengikuti instruksi.
+- 3 regresi: nama orang di baris pertama dipilih sebagai toko, satu nama terpotong berlebihan, satu total sebelum pembulatan.
+- Usulan (perlu persetujuan karena mengubah aturan normalisasi di extraction-schema): buang pola nomor registrasi seperti `(519537-X)` di akhir nama toko secara deterministik.
+
 ## Cara memakai (keadaan saat ini, tanpa UI)
 
 **Cara termudah: menu interaktif**
