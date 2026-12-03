@@ -10,7 +10,7 @@ Setiap milestone = satu branch + satu PR/merge ke `main`. Tidak lanjut ke milest
 
 ## M1 — Baseline Pipeline tanpa UI (minggu 1–2)
 - [x] Loader SROIE dan konversi ke format internal
-- [ ] Modul OCR (PaddleOCR) dengan interface yang dapat diganti
+- [x] Modul OCR (PaddleOCR) dengan interface yang dapat diganti
 - [ ] Extractor LLM → JSON tervalidasi Pydantic
 - [ ] Validator + confidence awal
 - [ ] Skrip evaluasi: CER/WER dan field F1
