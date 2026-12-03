@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocuLens — Demo Review (prototipe)</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #667085; --line: #e4e7ec;
+    --accent: #2f6fed; --ok: #12805c; --ok-bg: #e7f6ef; --warn: #b54708; --warn-bg: #fef3e2;
+    --bad: #c4320a; --bad-bg: #fdecea; --sel: rgba(47, 111, 237, .18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --panel: #1a1e26; --text: #e6e8ec; --muted: #98a2b3; --line: #2b313c;
+      --accent: #6a9bff; --ok: #4cc38a; --ok-bg: #14301f; --warn: #f5a524; --warn-bg: #33260f;
+      --bad: #ff7a59; --bad-bg: #3a1a14; --sel: rgba(106, 155, 255, .22);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); height: 100vh; display: flex;
+         flex-direction: column; }
+  header { display: flex; align-items: center; gap: 24px; padding: 12px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  header h1 small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .stats { display: flex; gap: 18px; margin-left: auto; }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  main { flex: 1; display: grid; grid-template-columns: 260px 1fr 380px; min-height: 0; }
+  aside, section { min-height: 0; overflow: auto; }
+  #list { background: var(--panel); border-right: 1px solid var(--line); }
+  .filters { display: flex; gap: 4px; padding: 10px; position: sticky; top: 0;
+             background: var(--panel); border-bottom: 1px solid var(--line); }
+  .filters button { flex: 1; border: 1px solid var(--line); background: transparent;
+                    color: var(--text); border-radius: 6px; padding: 4px 2px; font-size: 11px; white-space: nowrap;
+                    cursor: pointer; }
+  .filters button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .doc { padding: 9px 12px; border-bottom: 1px solid var(--line); cursor: pointer;
+         display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .doc:hover { background: var(--bg); }
+  .doc.on { background: var(--sel); }
+  .doc code { font-size: 12px; }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; white-space: nowrap; }
+  .b-ok { color: var(--ok); background: var(--ok-bg); }
+  .b-warn { color: var(--warn); background: var(--warn-bg); }
+  .b-bad { color: var(--bad); background: var(--bad-bg); }
+  #viewer { padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .toolbar { display: flex; gap: 14px; align-items: center; color: var(--muted); font-size: 12px;
+             align-self: stretch; }
+  .toolbar label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .stage { position: relative; max-width: 100%; box-shadow: 0 1px 6px rgba(0,0,0,.15);
+           background: #fff; }
+  .stage img { display: block; max-width: 100%; height: auto; max-height: calc(100vh - 150px); }
+  .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .tok { fill: transparent; stroke: rgba(47,111,237,.35); stroke-width: 2; }
+  .tok:hover { fill: rgba(47,111,237,.12); }
+  .hl { fill: rgba(255, 196, 0, .28); stroke: #f59e0b; stroke-width: 5; }
+  .hl.low { fill: rgba(240, 68, 56, .22); stroke: #f04438; }
+  #fields { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; }
+  #fields h2 { font-size: 14px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+          margin-bottom: 8px; cursor: pointer; border-left-width: 4px; }
+  .card:hover { border-color: var(--accent); }
+  .card.on { outline: 2px solid var(--accent); }
+  .card.s-ok { border-left-color: var(--ok); }
+  .card.s-warn { border-left-color: var(--warn); }
+  .card.s-bad { border-left-color: var(--bad); }
+  .card.s-none { border-left-color: var(--line); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .label { color: var(--muted); font-size: 12px; }
+  .value { font-weight: 600; font-size: 15px; word-break: break-word; margin: 2px 0 6px; }
+  .value.empty { color: var(--muted); font-weight: 400; font-style: italic; }
+  .conf { display: flex; align-items: center; gap: 8px; font-size: 12px;
+          font-variant-numeric: tabular-nums; }
+  .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chip { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--bg);
+          color: var(--muted); }
+  .chip.fail { background: var(--bad-bg); color: var(--bad); }
+  .gt { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .gt b.ok { color: var(--ok); } .gt b.bad { color: var(--bad); }
+  .note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--line);
+          margin-top: 14px; padding-top: 10px; }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>DocuLens <small>Demo review — prototipe, hanya baca</small></h1>
+  <div class="meta" id="meta"></div>
+  <div class="stats" id="stats"></div>
+</header>
+<main>
+  <aside id="list"></aside>
+  <section id="viewer"></section>
+  <aside id="fields"></aside>
+</main>
+<script>
+const DATA = /*__DATA__*/null;
+const LABELS = {
+  vendor_name: "Nama toko", document_date: "Tanggal", invoice_number: "No. invoice",
+  currency: "Mata uang", subtotal: "Subtotal", tax: "Pajak", total: "Total",
+};
+const RULES = {
+  required_present: "wajib diisi", date_valid: "tanggal valid", amount_positive: "total > 0",
+  total_equals_subtotal_plus_tax: "subtotal + pajak = total",
+  value_in_ocr_text: "ada di teks OCR", date_format_assumed: "asumsi format hari/bulan",
+  currency_default: "mata uang default", amount_parseable: "angka terbaca",
+};
+const T = DATA.threshold;
+let state = { doc: 0, field: null, filter: "all", allBoxes: false };
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const level = c => c === null || c === undefined ? "none" : c >= T ? "ok" : c >= 0.5 ? "warn" : "bad";
+const color = l => ({ ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", none: "var(--line)" }[l]);
+
+function needsReview(d) {
+  if (d.error) return true;
+  return Object.values(d.fields).some(f => f.confidence !== null && f.confidence < T);
+}
+function wrongCount(d) {
+  return DATA.scored_fields.filter(n => d.fields[n] && d.fields[n].correct === false).length;
+}
+function visibleDocs() {
+  return DATA.docs.map((d, i) => [d, i]).filter(([d]) =>
+    state.filter === "review" ? needsReview(d) : state.filter === "wrong" ? wrongCount(d) > 0 : true);
+}
+
+function renderHeader() {
+  document.getElementById("meta").innerHTML =
+    `OCR <code>${esc(DATA.ocr_engine.replace(/^paddleocr-[\d.]+-/, "PaddleOCR "))}</code> · ` +
+    `LLM <code>${esc(DATA.model)}</code> · prompt <code>${esc(DATA.prompt_version)}</code>`;
+  const docs = DATA.docs;
+  const review = docs.filter(needsReview).length;
+  let ok = 0, n = 0;
+  docs.forEach(d => DATA.scored_fields.forEach(f => { if (d.fields[f]) { n++; ok += d.fields[f].correct ? 1 : 0; } }));
+  document.getElementById("stats").innerHTML = [
+    [docs.length, "dokumen"],
+    [docs.length - review, `lolos otomatis (≥ ${T})`],
+    [review, "perlu review"],
+    [`${(100 * ok / n).toFixed(1)}%`, "field benar vs ground truth"],
+  ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+function renderList() {
+  const filters = [["all", "Semua"], ["review", "Perlu review"], ["wrong", "Salah (GT)"]];
+  const rows = visibleDocs().map(([d, i]) => {
+    const w = wrongCount(d);
+    const badge = d.error ? `<span class="badge b-bad">gagal</span>`
+      : needsReview(d) ? `<span class="badge b-warn">review</span>`
+      : `<span class="badge b-ok">lolos</span>`;
+    const wrong = w ? `<span class="badge b-bad" title="field salah vs ground truth">${w}✗</span>` : "";
+    return `<div class="doc ${i === state.doc ? "on" : ""}" data-i="${i}"><code>${esc(d.key)}</code><span>${wrong} ${badge}</span></div>`;
+  }).join("");
+  document.getElementById("list").innerHTML =
+    `<div class="filters">${filters.map(([k, l]) => `<button data-f="${k}" class="${state.filter === k ? "on" : ""}">${l}</button>`).join("")}</div>${rows}`;
+}
+
+function renderViewer() {
+  const d = DATA.docs[state.doc];
+  const f = state.field && d.fields[state.field];
+  const boxes = state.allBoxes ? d.tokens.map(t =>
+    `<rect class="tok" x="${t.bbox[0]}" y="${t.bbox[1]}" width="${t.bbox[2] - t.bbox[0]}" height="${t.bbox[3] - t.bbox[1]}"><title>${esc(t.text)} (${t.score?.toFixed(2) ?? "–"})</title></rect>`).join("") : "";
+  let hl = "";
+  if (f && f.source) {
+    const [x1, y1, x2, y2] = f.source.bbox, pad = 6;
+    const low = level(f.confidence) !== "ok" ? " low" : "";
+    hl = `<rect class="hl${low}" x="${x1 - pad}" y="${y1 - pad}" width="${x2 - x1 + 2 * pad}" height="${y2 - y1 + 2 * pad}" rx="4"/>`;
+  }
+  document.getElementById("viewer").innerHTML = `
+    <div class="toolbar">
+      <label><input type="checkbox" id="allBoxes" ${state.allBoxes ? "checked" : ""}> tampilkan semua kotak OCR (${d.tokens.length} baris)</label>
+      <span>↑/↓ ganti dokumen · klik field untuk menyorot sumbernya</span>
+    </div>
+    <div class="stage">
+      <img src="${esc(d.image)}" alt="struk ${esc(d.key)}">
+      <svg viewBox="0 0 ${d.width} ${d.height}" preserveAspectRatio="none">${boxes}${hl}</svg>
+    </div>`;
+  const target = document.querySelector(".hl");
+  if (target) target.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+
+function renderFields() {
+  const d = DATA.docs[state.doc];
+  if (d.error) {
+    document.getElementById("fields").innerHTML = `<h2>${esc(d.key)}</h2><p class="err">Ekstraksi gagal: ${esc(d.error)}</p>`;
+    return;
+  }
+  const cards = Object.entries(d.fields).map(([name, f]) => {
+    const l = level(f.confidence);
+    const conf = f.confidence === null ? `<div class="conf"><span>tidak ada di dokumen</span></div>`
+      : `<div class="conf"><div class="bar"><i style="width:${100 * f.confidence}%;background:${color(l)}"></i></div><span>${f.confidence.toFixed(2)}</span></div>`;
+    const chips = f.validation.map(r =>
+      `<span class="chip ${r.passed ? "" : "fail"}" title="${esc(r.reason || "")}">${r.passed ? "✓" : "✗"} ${esc(RULES[r.rule] || r.rule)}</span>`).join("");
+    const reasons = f.validation.filter(r => r.reason).map(r => `<div class="gt">${r.passed ? "ℹ" : "⚠"} ${esc(r.reason)}</div>`).join("");
+    const gt = f.correct === null || f.correct === undefined ? ""
+      : `<div class="gt">Ground truth: <code>${esc(f.expected ?? "–")}</code> <b class="${f.correct ? "ok" : "bad"}">${f.correct ? "✓ cocok" : "✗ beda"}</b></div>`;
+    return `<div class="card s-${l} ${state.field === name ? "on" : ""}" data-f="${name}">
+      <div class="row"><span class="label">${LABELS[name] || name}</span>${f.source ? `<span class="label">hal. ${f.source.page}</span>` : ""}</div>
+      <div class="value ${f.value === null ? "empty" : ""}">${f.value === null ? "kosong" : esc(f.value)}</div>
+      ${conf}${chips ? `<div class="chips">${chips}</div>` : ""}${reasons}${gt}</div>`;
+  }).join("");
+  document.getElementById("fields").innerHTML = `
+    <h2>${esc(d.key)}</h2>
+    <div class="sub">${needsReview(d) ? "Perlu review: ada field di bawah ambang " + T : "Semua field ≥ " + T + " (akan lolos otomatis)"} · LLM ${d.latency_s ?? "–"} s</div>
+    ${cards}
+    <div class="note">Warna: hijau ≥ ${T}, oranye 0,5–${T}, merah &lt; 0,5. Confidence belum dikalibrasi (E3).
+    Ground truth SROIE hanya ada untuk nama toko, tanggal, dan total; ditampilkan untuk evaluasi, tidak ada di aplikasi nyata.</div>`;
+}
+
+function render() { renderList(); renderViewer(); renderFields(); }
+function selectDoc(i) { state.doc = i; state.field = null; render(); }
+
+document.addEventListener("click", e => {
+  const doc = e.target.closest(".doc");
+  if (doc) return selectDoc(+doc.dataset.i);
+  const filter = e.target.closest(".filters button");
+  if (filter) { state.filter = filter.dataset.f; return renderList(); }
+  const card = e.target.closest(".card");
+  if (card) { state.field = state.field === card.dataset.f ? null : card.dataset.f; renderViewer(); renderFields(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "allBoxes") { state.allBoxes = e.target.checked; renderViewer(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  const idx = visibleDocs().map(([, i]) => i);
+  const pos = idx.indexOf(state.doc);
+  const next = idx[Math.min(idx.length - 1, Math.max(0, pos + (e.key === "ArrowDown" ? 1 : -1)))];
+  if (next !== undefined) selectDoc(next);
+});
+
+renderHeader();
+render();
+</script>
+</body>
+</html>
