@@ -24,7 +24,9 @@ from app.schemas.ocr import OcrResult
 
 log = logging.getLogger(__name__)
 
-PROMPT_VERSION = "extract-v1"
+# v2 (E2 dev error analysis): vendor name without registration numbers; total is not the
+# cash tendered or change; invoice_number only when labelled.
+PROMPT_VERSION = "extract-v2"
 
 SYSTEM_TEMPLATE = """You extract fields from a receipt or invoice.
 
@@ -40,14 +42,20 @@ Rules:
 amounts and do not convert currencies. Use null if the field is not in the document. \
 Never guess.
 - "lines": the line numbers where the value appears; [] when value is null.
-- vendor_name: the seller or store name, usually near the top.
+- vendor_name: the seller or store name, usually near the top. Copy the name only: leave \
+out company registration numbers in brackets (for example "(126926-H)"), tax IDs, branch \
+codes and the address.
 - document_date: the transaction or invoice date; copy the date part only, without the time.
-- invoice_number: the invoice, bill or receipt number, if printed.
+- invoice_number: the invoice, bill or receipt number, only if it is labelled as such (for \
+example "Invoice No", "Bill No", "Receipt #"). Do not use product codes; null if no labelled \
+number is printed.
 - currency: the currency code or symbol if printed (for example RM, Rp, IDR, MYR); null if \
 none is printed.
 - subtotal: the amount before tax, if printed.
 - tax: the tax amount (for example GST, SST, PPN), if printed.
-- total: the final amount payable, including tax and rounding."""
+- total: the final amount payable, including tax and rounding. It is never the cash \
+tendered (CASH, TUNAI, BAYAR, PAID) or the change (CHANGE, KEMBALI); those usually come \
+after the total."""
 
 _DOC_OPEN, _DOC_CLOSE = "<document>", "</document>"
 
