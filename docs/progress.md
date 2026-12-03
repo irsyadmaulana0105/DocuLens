@@ -4,15 +4,15 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 
 ## 2026-12-03 — M1: engine OCR diganti ke PP-OCRv6 medium
 
-### Status M1 (±65%)
+### Status M1 (±80%)
 
 | Item roadmap M1 | Status |
 |---|---|
 | Loader SROIE + konversi ke format internal | Selesai |
 | Modul OCR dengan interface yang dapat diganti (PaddleOCR + Tesseract) | Selesai |
 | Skrip evaluasi OCR (CER/WER, BoW F1) + laporan E1 | Selesai; bagian "Analisis error" belum diisi |
-| Extractor LLM → JSON tervalidasi Pydantic | Kode + test ada; belum diuji dengan Ollama (`hermes3`) sungguhan |
-| Validator + confidence awal | Belum |
+| Extractor LLM → JSON tervalidasi Pydantic | Selesai; diuji dengan `hermes3` pada 3 struk |
+| Validator + confidence awal | Selesai (bobot belum dikalibrasi, E3) |
 | Evaluasi field F1 (E2) | Belum |
 
 ### Evaluasi: sweep konfigurasi PaddleOCR (50 struk dev, CPU i7-12700H)
@@ -57,9 +57,24 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 ### Langkah berikutnya
 1. Isi "Analisis error" laporan E1 dengan hasil v6.
 2. ~~Uji coba ekstraksi LLM dengan `hermes3` pada 3 struk dev.~~ Selesai.
-3. Validator + confidence awal (normalisasi tanggal/angka, cek subtotal + pajak = total).
+3. ~~Validator + confidence awal.~~ Selesai, lihat bagian di bawah.
 4. Evaluasi field F1 (E2) → DoD M1 tercapai.
 5. Konfirmasi E1 di split test (dijalankan semalam).
+
+## 2026-12-03 — M1: validator + confidence awal
+
+**Yang dibuat** (`backend/app/pipeline/`):
+- `normalize.py`: tanggal → ISO (`05 MAR 2018`, `14-03-18 21:49`, `11/01/2019`, nama bulan Inggris/Indonesia), angka → desimal (`GST @6%: $0.46` → `0.46`, `Rp 125.000` → `125000.00`), mata uang → ISO 4217 (`$` dianggap ambigu → default IDR dan dicatat).
+- `validate.py`: aturan `required_present`, `date_valid`, `amount_positive`, `total_equals_subtotal_plus_tax` (toleransi 0,05; subtotal yang sudah termasuk pajak dianggap lolos), `value_in_ocr_text`. Catatan normalisasi (`date_format_assumed`, `currency_default`) dan `amount_parseable` ikut dicatat. `total_equals_items_sum` belum karena line items belum diekstrak (ADR-006).
+- `score.py`: confidence = rata-rata skor OCR token sumber × 0,5 per aturan gagal; 0 bila nilai tidak ada di teks OCR; 0,5 untuk nilai default/tanpa sumber; kosong (None) untuk field opsional yang memang tidak ada. Bobot belum dikalibrasi (E3).
+- Field kosong yang dikutip model sebagai baris `[0]` kini diabaikan tanpa peringatan.
+- 147 test lulus (45 test baru).
+
+**Uji pada 3 struk dev** (OCR v6 + `hermes3`, output LLM dari cache):
+- Semua nilai nama toko, tanggal, total benar dengan confidence 0,93–1,0.
+- **Halusinasi tertangkap:** struk X00016469672 tidak mencantumkan mata uang, tetapi model mengisi `MYR` dari pengetahuannya sendiri; `value_in_ocr_text` gagal → confidence 0, akan ditandai untuk review.
+- **Belum tertangkap:** `invoice_number` = kode produk (`1018-4 4S`) tetap confidence 0,99 karena teksnya memang ada di OCR. Aturan saat ini tidak bisa menilai apakah nilai itu jenis field yang benar; kandidat perbaikan: kata kunci label di dekatnya (`INVOICE`, `NO`, `RECEIPT`) atau konsistensi 2× run, dievaluasi di E3.
+- Batas: skor OCR PaddleOCR hampir selalu >0,9, jadi confidence saat ini terutama ditentukan oleh aturan validasi; kalibrasi E3 diperlukan sebelum dipakai sebagai ambang auto-approve.
 
 ## Cara memakai (keadaan saat ini, tanpa UI)
 
