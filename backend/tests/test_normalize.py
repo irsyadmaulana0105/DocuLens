@@ -3,7 +3,13 @@ from decimal import Decimal
 
 import pytest
 
-from app.pipeline.normalize import clean_text, parse_amount, parse_currency, parse_date
+from app.pipeline.normalize import (
+    clean_text,
+    clean_vendor_name,
+    parse_amount,
+    parse_currency,
+    parse_date,
+)
 
 
 @pytest.mark.parametrize(
@@ -64,3 +70,21 @@ def test_clean_text() -> None:
     assert clean_text("  TOKO   MAJU\n JAYA ") == "TOKO MAJU JAYA"
     assert clean_text("   ") is None
     assert clean_text(None) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected", "removed"),
+    [
+        ("99 SPEED MART S/B (519537-X)", "99 SPEED MART S/B", True),
+        ("GARDENIA BAKERIES (KL) SDN BHD (139386 X)", "GARDENIA BAKERIES (KL) SDN BHD", True),
+        ("SOON HUAT (JM0352019-K)", "SOON HUAT", True),
+        ("myNEWS RETAIL SB(306295-X) FKA BISON", "myNEWS RETAIL SB FKA BISON", True),
+        ("MR. D.I.Y. (M) SDN BHD", "MR. D.I.Y. (M) SDN BHD", False),
+        ("PASAR RAYA (SEMENYIH) SDN BHD", "PASAR RAYA (SEMENYIH) SDN BHD", False),
+        ("TOKO 123 (1234)", "TOKO 123 (1234)", False),  # under 5 digits: kept
+        ("(519537-X)", "(519537-X)", False),  # nothing left: keep the original
+        (None, None, False),
+    ],
+)
+def test_clean_vendor_name(raw: str | None, expected: str | None, removed: bool) -> None:
+    assert clean_vendor_name(raw) == (expected, removed)

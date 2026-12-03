@@ -67,3 +67,4 @@ Setiap field dibungkus agar membawa jejak sumber dan skor:
 | Tanggal | Diubah ke ISO `YYYY-MM-DD`. Format ambigu seperti `12/03/2025` diasumsikan `dd/mm/yyyy` (konvensi Indonesia); asumsi ini dicatat di `validation` bila format ambigu. |
 | Jumlah uang | Disimpan sebagai decimal string (`"125000.00"`), tanpa pemisah ribuan atau simbol mata uang. |
 | Teks | Spasi berlebih dipangkas; huruf besar/kecil dipertahankan untuk tampilan, dinormalisasi saat evaluasi. |
+| `vendor_name` | Nomor registrasi perusahaan dalam kurung (minimal 5 digit, mis. `(519537-X)`) dibuang; isi kurung lain seperti `(M)` dipertahankan. Penghapusan dicatat di `validation` (`name_cleaned`). Ditambahkan 2026-12-03 setelah analisis error E2. |

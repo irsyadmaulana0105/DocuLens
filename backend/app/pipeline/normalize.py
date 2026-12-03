@@ -121,6 +121,22 @@ def parse_currency(raw: str | None) -> str | None:
     return _CURRENCY_ALIASES.get(raw.strip().lower())
 
 
+# Company registration number in brackets, e.g. "(519537-X)", "(139386 X)", "(JM0352019-K)".
+# Needs 5+ digits, so "(M)", "(KL)" and "(SEMENYIH)" are kept.
+_REGISTRATION_NO = re.compile(r"\s*\(\s*[A-Za-z]{0,3}\d{5,}(?:[\s-]*[A-Za-z])?\s*\)")
+
+
+def clean_vendor_name(raw: str | None) -> tuple[str | None, bool]:
+    """Trimmed name without bracketed registration numbers; True when one was removed."""
+    text = clean_text(raw)
+    if text is None:
+        return None, False
+    cleaned = clean_text(_REGISTRATION_NO.sub(" ", text))
+    if cleaned is None:  # the whole name was a number: keep it for the reviewer
+        return text, False
+    return cleaned, cleaned != text
+
+
 def clean_text(raw: str | None) -> str | None:
     if raw is None:
         return None

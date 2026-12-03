@@ -2,8 +2,8 @@
 
 `total_equals_items_sum` is not run yet: line items are not extracted (ADR-006).
 Rule results are attached to every field they concern, so the reviewer sees why a field is
-flagged. Normalization notes (assumed dd/mm order, default currency) are recorded as passed
-rules with a reason, as the schema asks.
+flagged. Normalization notes (assumed dd/mm order, default currency, removed registration
+number) are recorded as passed rules with a reason, as the schema asks.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from decimal import Decimal
 from app.pipeline.normalize import (
     DEFAULT_CURRENCY,
     clean_text,
+    clean_vendor_name,
     parse_amount,
     parse_currency,
     parse_date,
@@ -68,6 +69,11 @@ def _normalize(draft: ExtractionDraft, report: ValidationReport) -> dict[str, De
                 reason += f"; default {DEFAULT_CURRENCY} used"
                 report.add(name, RuleResult(rule="currency_default", passed=True, reason=reason))
             report.values[name] = code
+        elif name == "vendor_name":
+            report.values[name], removed = clean_vendor_name(raw)
+            if removed:
+                reason = f"registration number removed from '{raw}'"
+                report.add(name, RuleResult(rule="name_cleaned", passed=True, reason=reason))
         else:
             report.values[name] = clean_text(raw)
     return amounts

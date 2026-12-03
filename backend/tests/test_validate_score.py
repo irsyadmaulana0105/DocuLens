@@ -228,3 +228,12 @@ def test_score_uses_located_source_for_box_and_confidence() -> None:
     assert total.source is not None
     assert total.source.token_ids == [1]
     assert total.confidence == 0.9  # score of the value line, not the label line
+
+
+def test_registration_number_is_removed_and_noted() -> None:
+    o = page_ocr([("99 SPEED MART S/B (519537-X)", (0, 0, 100, 10))])
+    d = draft(vendor_name=DraftField(value="99 SPEED MART S/B (519537-X)", sources=cite(o, 0)))
+    report = validate(d, o, TODAY)
+    assert report.values["vendor_name"] == "99 SPEED MART S/B"
+    assert rules(report, "vendor_name")["name_cleaned"] is True
+    assert rules(report, "vendor_name")["value_in_ocr_text"] is True  # raw value still checked
