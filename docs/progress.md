@@ -123,6 +123,17 @@ Latensi LLM p50 25,6 s / p95 30,0 s; ±921 token input, ±220 output per struk.
 
 **Temuan penting, simulasi auto-approve** (ambang 0,85, dev set): 41 dari 50 struk lolos otomatis, tetapi **11 di antaranya masih punya field salah** (10 nama toko, terutama nomor registrasi; 1 total pembulatan). Dari 9 struk yang masuk review, 4 punya field salah. Artinya confidence saat ini belum layak untuk auto-approve; perlu (1) pembersihan nomor registrasi dan (2) kalibrasi E3 sebelum ambang dipakai.
 
+## 2026-12-03 — Pembersihan nomor registrasi (disetujui)
+
+Aturan normalisasi baru di `docs/extraction-schema.md`: nomor registrasi perusahaan dalam kurung (≥5 digit, mis. `(519537-X)`) dibuang dari `vendor_name` di kode (bukan prompt), dicatat sebagai `name_cleaned`.
+
+| | v1 | v2 | v2 + pembersihan |
+|---|---|---|---|
+| vendor_name F1 | 0,700 | 0,760 | **0,880** |
+| micro F1 | 0,846 | 0,896 | **0,936** |
+
+Auto-approve (simulasi, ambang 0,85): struk lolos tapi salah turun dari 11 ke 6 dari 41 (1 di antaranya GT salah ketik). Sisa kesalahan: pembulatan total (3), nama toko yang butuh penilaian manusia (4), salah baca OCR (1), tanggal kosong (1).
+
 ## Cara memakai (keadaan saat ini, tanpa UI)
 
 **Lihat hasil secara visual:** `python scriptsuild_demo_viewer.py`, lalu buka `eval\outputs\demo\index.html` di browser.
