@@ -82,6 +82,9 @@ def build_request(ocr: OcrResult, document_id: str) -> LlmRequest:
 def _to_draft_field(
     name: str, guess: FieldGuess, sources_by_line: dict[int, SourceToken], document_id: str
 ) -> DraftField:
+    value = guess.value.strip() if guess.value is not None else None
+    if not value:  # models often cite [0] for an empty field; nothing to trace
+        return DraftField(value=None)
     sources, invalid = [], []
     for line in dict.fromkeys(guess.lines):  # dedupe, keep order
         if line in sources_by_line:
@@ -95,8 +98,7 @@ def _to_draft_field(
             name,
             invalid,
         )
-    value = guess.value.strip() if guess.value is not None else None
-    return DraftField(value=value or None, sources=sources, invalid_lines=invalid)
+    return DraftField(value=value, sources=sources, invalid_lines=invalid)
 
 
 def extract(ocr: OcrResult, client: LLMClient, document_id: str) -> ExtractionDraft:

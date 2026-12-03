@@ -117,6 +117,12 @@ def test_hallucinated_lines_are_dropped_and_logged(caplog: pytest.LogCaptureFixt
     assert "document_id=D1 field=total" in caplog.text
 
 
+def test_lines_of_empty_field_are_ignored_silently(caplog: pytest.LogCaptureFixture) -> None:
+    draft = extract(ocr(), FakeClient(llm_output(subtotal={"value": None, "lines": [0]})), "D1")
+    assert draft.fields["subtotal"].invalid_lines == []
+    assert "field=subtotal" not in caplog.text
+
+
 def test_blank_value_becomes_none() -> None:
     draft = extract(ocr(), FakeClient(llm_output(invoice_number={"value": "  "})), "D1")
     assert draft.fields["invoice_number"].value is None
