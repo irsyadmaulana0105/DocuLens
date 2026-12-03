@@ -39,9 +39,24 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 
 **E1 dijalankan ulang** dengan runner resmi (laporan `eval/reports/e1_ocr_dev.md`): angka v6 sama dengan sweep (CER 0,097, WER 0,201, BoW F1 0,904), 0 retry, 0 gagal. Latensi p50 31 s / p95 52 s, sedikit lebih lambat dari sweep karena CPU dipakai proses lain saat itu.
 
+### Uji coba ekstraksi LLM (`hermes3`, 3 struk dev, OCR v6)
+
+| Struk | Nama toko | Tanggal | Total | Latensi LLM |
+|---|---|---|---|---|
+| X51005433492 | benar | benar (`05 Mar 2018`, disalin persis dari OCR) | benar | 65 s (cold start) |
+| X00016469672 | benar | benar | benar | 25 s |
+| X51005361946 | benar | benar | benar | 28 s |
+
+- Ollama menerima schema JSON bertingkat; semua respons valid pada percobaan pertama; setiap nilai menunjuk baris OCR yang benar.
+- Masalah yang ditemukan (bahan validator):
+  - `tax` kadang disalin bersama labelnya (`GST @6%: $0.46`), perlu parsing angka.
+  - `invoice_number` salah ambil kode produk (`1018-4 4S`) pada struk tanpa nomor invoice yang jelas, perlu confidence rendah.
+  - Untuk field kosong model mengisi `lines=[0]`, sehingga tercatat sebagai "baris di luar dokumen". Tidak berbahaya, tapi membuat log ramai.
+- Total waktu per struk saat ini: ±30 s OCR + ±25 s LLM.
+
 ### Langkah berikutnya
 1. Isi "Analisis error" laporan E1 dengan hasil v6.
-2. Uji coba ekstraksi LLM dengan `hermes3` pada 3 struk dev.
+2. ~~Uji coba ekstraksi LLM dengan `hermes3` pada 3 struk dev.~~ Selesai.
 3. Validator + confidence awal (normalisasi tanggal/angka, cek subtotal + pajak = total).
 4. Evaluasi field F1 (E2) → DoD M1 tercapai.
 5. Konfirmasi E1 di split test (dijalankan semalam).
