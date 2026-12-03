@@ -4,7 +4,7 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 
 ## 2026-12-03 — M1: engine OCR diganti ke PP-OCRv6 medium
 
-### Status M1 (±80%)
+### Status M1 (DoD tercapai)
 
 | Item roadmap M1 | Status |
 |---|---|
@@ -13,7 +13,7 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 | Skrip evaluasi OCR (CER/WER, BoW F1) + laporan E1 | Selesai; bagian "Analisis error" belum diisi |
 | Extractor LLM → JSON tervalidasi Pydantic | Selesai; diuji dengan `hermes3` pada 3 struk |
 | Validator + confidence awal | Selesai (bobot belum dikalibrasi, E3) |
-| Evaluasi field F1 (E2) | Belum |
+| Evaluasi field F1 (E2) | Selesai: micro F1 0,846 (dev) |
 
 ### Evaluasi: sweep konfigurasi PaddleOCR (50 struk dev, CPU i7-12700H)
 
@@ -58,7 +58,7 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 1. Isi "Analisis error" laporan E1 dengan hasil v6.
 2. ~~Uji coba ekstraksi LLM dengan `hermes3` pada 3 struk dev.~~ Selesai.
 3. ~~Validator + confidence awal.~~ Selesai, lihat bagian di bawah.
-4. Evaluasi field F1 (E2) → DoD M1 tercapai.
+4. ~~Evaluasi field F1 (E2)~~ Selesai, lihat bagian di bawah.
 5. Konfirmasi E1 di split test (dijalankan semalam).
 
 ## 2026-12-03 — M1: validator + confidence awal
@@ -75,6 +75,29 @@ Log singkat per sesi kerja: apa yang selesai, hasil evaluasi, dan langkah beriku
 - **Halusinasi tertangkap:** struk X00016469672 tidak mencantumkan mata uang, tetapi model mengisi `MYR` dari pengetahuannya sendiri; `value_in_ocr_text` gagal → confidence 0, akan ditandai untuk review.
 - **Belum tertangkap:** `invoice_number` = kode produk (`1018-4 4S`) tetap confidence 0,99 karena teksnya memang ada di OCR. Aturan saat ini tidak bisa menilai apakah nilai itu jenis field yang benar; kandidat perbaikan: kata kunci label di dekatnya (`INVOICE`, `NO`, `RECEIPT`) atau konsistensi 2× run, dievaluasi di E3.
 - Batas: skor OCR PaddleOCR hampir selalu >0,9, jadi confidence saat ini terutama ditentukan oleh aturan validasi; kalibrasi E3 diperlukan sebelum dipakai sebagai ambang auto-approve.
+
+## 2026-12-03 — M1: evaluasi field F1 (E2), DoD M1 tercapai
+
+Laporan: `eval/reports/e2_extraction_dev.md`. OCR PP-OCRv6 medium (cache E1) + `hermes3`, 50 struk dev, 0 gagal.
+
+| Field | F1 | Exact match |
+|---|---|---|
+| vendor_name | 0,700 | 0,700 |
+| document_date | 0,990 | 0,980 |
+| total | 0,848 | 0,840 |
+| **micro** | **0,846** | 0,840 |
+
+Latensi LLM p50 25,6 s / p95 30,0 s; ±921 token input, ±220 output per struk.
+
+**Temuan utama**
+- 10 dari 15 kesalahan nama toko: nomor registrasi perusahaan ikut tersalin (`AEON CO. (M) BHD (126926-H)`). Sistematis, mudah diperbaiki di prompt/normalisasi.
+- 5 kali uang tunai yang dibayar diambil sebagai total (berbahaya untuk kasus nota lapangan); validator menangkap 3.
+- 2 kasus pembulatan total (GT SROIE kadang sebelum pembulatan).
+- Confidence: rata-rata 0,97 untuk field benar vs 0,79 untuk salah; banyak nilai salah tetap >0,98. Belum layak untuk auto-approve.
+
+**DoD M1:** satu perintah per eksperimen menghasilkan CER/WER (E1) dan F1 (E2) di dev set, angka tercatat di `eval/reports/`.
+
+**Usulan berikutnya** (perlu persetujuan): perbaiki prompt (`extract-v2`: buang nomor registrasi, bedakan total vs tunai/kembalian) dan ukur ulang di dev; lalu tutup M1 dengan PR ke `main` sebelum mulai M2.
 
 ## Cara memakai (keadaan saat ini, tanpa UI)
 

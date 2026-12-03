@@ -13,7 +13,7 @@ Setiap milestone = satu branch + satu PR/merge ke `main`. Tidak lanjut ke milest
 - [x] Modul OCR (PaddleOCR) dengan interface yang dapat diganti
 - [x] Extractor LLM → JSON tervalidasi Pydantic
 - [x] Validator + confidence awal
-- [ ] Skrip evaluasi: CER/WER dan field F1
+- [x] Skrip evaluasi: CER/WER dan field F1
 - **DoD:** satu perintah menghasilkan angka CER/WER dan F1 pada dev set; angka dicatat di `eval/reports/`
 
 ## M2 — Backend (minggu 3)
